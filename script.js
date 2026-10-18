@@ -1,15 +1,3 @@
-        // Loading screen management
-        window.addEventListener('load', () => {
-            const loadingScreen = document.getElementById('loadingScreen');
-            const body = document.body;
-            
-            // Ensure minimum loading time for smooth experience (1.2 seconds)
-            setTimeout(() => {
-                loadingScreen.classList.add('hidden');
-                body.classList.remove('loading');
-            }, 1200);
-        });
-
         // Default configuration for editable features
         const defaultConfig = {
             hero_headline: "TUTAM FORCES MOVEMENT",
@@ -25,42 +13,22 @@
         const navMenu = document.getElementById('navMenu');
 
         mobileToggle.addEventListener('click', () => {
-            navMenu.classList.toggle('active');
+            const isOpen = navMenu.classList.toggle('active');
+            mobileToggle.setAttribute('aria-expanded', String(isOpen));
+            mobileToggle.setAttribute('aria-label', isOpen ? 'Close navigation menu' : 'Open navigation menu');
         });
 
         // Close mobile menu when clicking on a link
         document.querySelectorAll('.nav-menu a').forEach(link => {
             link.addEventListener('click', () => {
                 navMenu.classList.remove('active');
+                mobileToggle.setAttribute('aria-expanded', 'false');
+                mobileToggle.setAttribute('aria-label', 'Open navigation menu');
             });
         });
 
-        // Navbar scroll effect
+        // Keep scroll work to one update per animation frame.
         const navbar = document.getElementById('navbar');
-        window.addEventListener('scroll', () => {
-            if (window.scrollY > 100) {
-                navbar.classList.add('scrolled');
-            } else {
-                navbar.classList.remove('scrolled');
-            }
-        });
-
-        // Smooth scrolling for navigation links
-        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-            anchor.addEventListener('click', function (e) {
-                e.preventDefault();
-                const target = document.querySelector(this.getAttribute('href'));
-                if (target) {
-                    const offsetTop = target.offsetTop - 70;
-                    window.scrollTo({
-                        top: offsetTop,
-                        behavior: 'smooth'
-                    });
-                }
-            });
-        });
-
-        // Active navigation link highlighting
         function updateActiveNavLink() {
             const sections = document.querySelectorAll('section[id]');
             const navLinks = document.querySelectorAll('.nav-menu a[href^="#"]');
@@ -82,8 +50,18 @@
             });
         }
         
-        window.addEventListener('scroll', updateActiveNavLink);
-        window.addEventListener('load', updateActiveNavLink);
+        let scrollUpdatePending = false;
+        window.addEventListener('scroll', () => {
+            if (scrollUpdatePending) return;
+            scrollUpdatePending = true;
+            window.requestAnimationFrame(() => {
+                navbar.classList.toggle('scrolled', window.scrollY > 24);
+                updateActiveNavLink();
+                scrollUpdatePending = false;
+            });
+        }, { passive: true });
+        navbar.classList.toggle('scrolled', window.scrollY > 24);
+        updateActiveNavLink();
 
         // Scroll animations
         const observerOptions = {
@@ -91,17 +69,20 @@
             rootMargin: '0px 0px -50px 0px'
         };
 
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('visible');
-                }
-            });
-        }, observerOptions);
+        if ('IntersectionObserver' in window) {
+            const observer = new IntersectionObserver((entries, currentObserver) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('visible');
+                        currentObserver.unobserve(entry.target);
+                    }
+                });
+            }, observerOptions);
 
-        document.querySelectorAll('.fade-in').forEach(element => {
-            observer.observe(element);
-        });
+            document.querySelectorAll('.fade-in').forEach(element => observer.observe(element));
+        } else {
+            document.querySelectorAll('.fade-in').forEach(element => element.classList.add('visible'));
+        }
 
         // Support form validation and submission
         const supportForm = document.getElementById('supportForm');
@@ -263,8 +244,23 @@
             heroSlides[currentSlide].classList.add('active');
         }
 
-        // Change slide every 5 seconds
-        setInterval(nextSlide, 5000);
+        // Respect reduced motion and avoid background work in hidden tabs.
+        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        if (heroSlides.length > 1 && !prefersReducedMotion.matches) {
+            let sliderInterval;
+            const startSlider = () => {
+                if (!sliderInterval) sliderInterval = window.setInterval(nextSlide, 5000);
+            };
+            const stopSlider = () => {
+                window.clearInterval(sliderInterval);
+                sliderInterval = undefined;
+            };
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden) stopSlider();
+                else startSlider();
+            });
+            startSlider();
+        }
 
         // Element SDK configuration
         async function onConfigChange(config) {
@@ -333,5 +329,3 @@
                 shuffledItems.forEach(item => galleryGrid.appendChild(item));
             });
         }
-
- (function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9af335bf669b8a61',t:'MTc2NTk0MDg0My4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();
