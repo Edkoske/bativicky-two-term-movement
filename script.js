@@ -237,16 +237,41 @@
         // Hero slider functionality
         const heroSlides = document.querySelectorAll('.hero-slide');
         let currentSlide = 0;
+        let slideTransitionPending = false;
+
+        function loadHeroSlide(index) {
+            const image = heroSlides[index].querySelector('img[data-src]');
+            if (!image) return Promise.resolve();
+
+            return new Promise(resolve => {
+                const finishLoading = () => resolve();
+                image.addEventListener('load', finishLoading, { once: true });
+                image.addEventListener('error', finishLoading, { once: true });
+                image.src = image.dataset.src;
+                delete image.dataset.src;
+                if (image.complete) finishLoading();
+            });
+        }
 
         function nextSlide() {
-            heroSlides[currentSlide].classList.remove('active');
-            currentSlide = (currentSlide + 1) % heroSlides.length;
-            heroSlides[currentSlide].classList.add('active');
+            if (slideTransitionPending) return;
+            slideTransitionPending = true;
+            const nextSlideIndex = (currentSlide + 1) % heroSlides.length;
+            loadHeroSlide(nextSlideIndex).then(() => {
+                heroSlides[currentSlide].classList.remove('active');
+                currentSlide = nextSlideIndex;
+                heroSlides[currentSlide].classList.add('active');
+                slideTransitionPending = false;
+                loadHeroSlide((currentSlide + 1) % heroSlides.length);
+            });
         }
 
         // Respect reduced motion and avoid background work in hidden tabs.
         const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
         if (heroSlides.length > 1 && !prefersReducedMotion.matches) {
+            window.addEventListener('load', () => {
+                loadHeroSlide((currentSlide + 1) % heroSlides.length);
+            }, { once: true });
             let sliderInterval;
             const startSlider = () => {
                 if (!sliderInterval) sliderInterval = window.setInterval(nextSlide, 5000);
