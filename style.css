@@ -1390,6 +1390,22 @@
             letter-spacing: -.025em;
         }
 
+        .county-gallery {
+            margin: 1.5rem 0;
+            padding: 1.25rem;
+            background: var(--white);
+            border: 1px solid rgba(0, 77, 42, .1);
+            border-radius: 14px;
+        }
+
+        .county-gallery .county-title {
+            margin: 0 0 1rem;
+        }
+
+        .county-gallery .gallery-grid {
+            margin-bottom: 0;
+        }
+
         .gallery-grid {
             grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
             align-items: stretch;
@@ -1591,6 +1607,10 @@
         }
 
         @media (max-width: 600px) {
+            .county-gallery {
+                padding: 1rem;
+            }
+
             .gallery-grid {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
                 gap: .8rem;
